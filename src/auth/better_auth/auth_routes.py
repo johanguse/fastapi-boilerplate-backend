@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.models import User
 from src.auth.schemas import UserCreate
+from src.auth.turnstile import require_auth_turnstile
 from src.auth.users import UserManager, get_user_manager  # type: ignore
 from src.common.config import settings
 from src.common.session import get_async_session
@@ -33,7 +34,11 @@ router = APIRouter()
 INVALID_CREDENTIALS_MSG = 'Invalid email or password'
 
 
-@router.post('/auth/sign-in/email', response_model=AuthResponse)
+@router.post(
+    '/auth/sign-in/email',
+    response_model=AuthResponse,
+    dependencies=[Depends(require_auth_turnstile)],
+)
 async def sign_in_email(
     request: EmailSignInRequest,
     http_request: Request,
@@ -164,7 +169,11 @@ async def sign_in_email(
         )
 
 
-@router.post('/auth/sign-up/email', response_model=AuthResponse)
+@router.post(
+    '/auth/sign-up/email',
+    response_model=AuthResponse,
+    dependencies=[Depends(require_auth_turnstile)],
+)
 async def sign_up_email(
     request: EmailSignUpRequest,
     http_request: Request,

@@ -7,65 +7,65 @@ readme = "README.md"
 requires-python = ">=3.14,<3.15"
 
 dependencies = [
-  "fastapi[standard]>=0.141.1",
+  "fastapi[standard]>=0.168.3",
   "fastapi-users[oauth,sqlalchemy]>=15.0.5",
-  "fastapi-pagination[sqlalchemy]>=0.15.16",
-  "sqlalchemy>=2.0.49",
-  "psycopg2-binary>=2.9.12",
-  "pydantic[email]>=2.13.3",
-  "alembic>=1.19.2",
-  "uvicorn>=0.52.4",
-  "pyjwt[crypto]>=2.12.1",
-  "passlib[argon2]>=1.7.4",
+  "fastapi-pagination[sqlalchemy]>=0.17.0",
+  "sqlalchemy>=2.0.59",
+  "psycopg2-binary>=2.9.13",
+  "pydantic[email]>=2.14.4",
+  "alembic>=1.20.1",
+  "uvicorn>=0.58.0",
+  "pyjwt[crypto]>=2.15.1",
+  "passlib[argon2]>=1.9.6",
   "bcrypt>=4.3.0,<5.0.0",
-  "python-dotenv>=1.2.2",
-  "pydantic-settings>=2.14.2",
-  "python-multipart>=0.0.31",
-  "pandas>=3.0.2",
-  "chardet>=7.4.3",
-  "celery>=5.6.3",
-  "resend>=2.43.0",
-  "asyncpg>=0.31.0",
-  "boto3>=1.43.89",
+  "python-dotenv>=1.2.4",
+  "pydantic-settings>=2.16.4",
+  "python-multipart>=0.0.36",
+  "pandas>=3.1.2",
+  "chardet>=7.7.0",
+  "celery>=5.7.0",
+  "resend>=2.59.0",
+  "asyncpg>=0.32.0",
+  "boto3>=1.45.3",
   "httpx-oauth>=0.17.0",
-  "sqlalchemy-utils>=0.42.1",
-  "loguru>=0.7.3",
-  "python-json-logger>=4.1.0",
+  "sqlalchemy-utils>=0.43.0",
+  "loguru>=0.8.0",
+  "python-json-logger>=4.2.0",
   "ua-parser>=1.0.2",
   "user-agents>=2.2.0",
   "python-terraform>=0.10.1",
-  "cachetools>=7.0.6",
-  "stripe>=15.6.1",
-  "cryptography>=48.0.1",
+  "cachetools>=8.0.5",
+  "stripe>=17.2.0",
+  "cryptography>=51.0.1",
   "python-magic>=0.4.27",
-  "babel>=2.18.0",
-  "uvloop>=0.22.1",
-  "httptools>=0.7.1",
-  "orjson>=3.11.8",
-  "slowapi>=0.1.9",
-  "openai>=2.32.0",
-  "anthropic>=0.96.0",
+  "babel>=2.19.0",
+  "uvloop>=0.24.0",
+  "httptools>=0.9.0",
+  "orjson>=3.13.0",
+  "slowapi>=0.1.10",
+  "openai>=3.73.0",
+  "anthropic>=2.22.0",
   "tiktoken>=0.14.0",
-  "pypdf>=6.14.2",
+  "pypdf>=7.4.1",
   "python-docx>=1.2.0",
-  "langchain-core>=1.6.2",
+  "langchain-core>=1.9.5",
 ]
 
 [dependency-groups]
 dev = [
-  "pytest>=9.0.3",
+  "pytest>=9.2.0",
   "pytest-cov>=7.1.0",
-  "ruff>=0.15.11",
-  "httpx>=0.28.1",
-  "testcontainers>=4.14.2",
+  "ruff>=0.17.8",
+  "httpx>=0.29.0",
+  "testcontainers>=4.15.0",
   "factory-boy>=3.3.3",
-  "pytest-asyncio>=1.3.0",
+  "pytest-asyncio>=1.5.0",
   "aiosqlite>=0.22.1",
 ]
 
 [tool.ruff]
 line-length = 79
-extend-exclude = ['migrations']
+extend-exclude = ['migrations', '.agents']
 
 [tool.ruff.lint]
 preview = true
@@ -81,6 +81,7 @@ ignore = [
   "PLR0914", # Too many local variables
   "PLR0911", # Too many return statements
   "PLW2901", # Loop variable overwritten - common pattern
+  "PLW0717", # Preview rule: too many statements in try clause
 ]
 
 [tool.ruff.format]
@@ -93,7 +94,9 @@ quote-style = 'single'
 "tests/**/*.py" = [
   "PLR2004",
   "PLR6301",
-] # Allow magic values and non-static methods in tests
+  "PT003",
+  "PT022",
+] # Allow magic values, non-static methods, and explicit fixture scopes/yields in tests
 "scripts/**/*.py" = [
   "PLR2004",
   "PLR0912",

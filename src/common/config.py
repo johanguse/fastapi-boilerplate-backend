@@ -209,6 +209,10 @@ class Settings(BaseSettings):
     )
     AI_MAX_TOKENS: int = int(os.getenv('AI_MAX_TOKENS', '4096'))
 
+    # Cloudflare Turnstile (optional; when both are set, auth endpoints enforce verification)
+    TURNSTILE_SITE_KEY: str = os.getenv('TURNSTILE_SITE_KEY', '')
+    TURNSTILE_SECRET_KEY: str = os.getenv('TURNSTILE_SECRET_KEY', '')
+
     # NFS-e Configuration (optional - only needed if you use an NFS-e provider)
     FISCAL_NACIONAL_API_KEY: str = os.getenv('FISCAL_NACIONAL_API_KEY', '')
     NFSE_API_BASE_URL: str = os.getenv('NFSE_API_BASE_URL', '')

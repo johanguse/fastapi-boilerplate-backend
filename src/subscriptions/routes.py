@@ -17,16 +17,24 @@ from src.subscriptions.schemas import (
     CheckoutSessionResponse,
     CustomerPortalResponse,
     CustomerSubscriptionResponse,
+    PlanChangePreviewResponse,
+    PlanChangeRequest,
+    PlanChangeResponse,
     SubscriptionPlanResponse,
     SubscriptionUsageResponse,
+    VerifyCheckoutRequest,
+    VerifyCheckoutResponse,
 )
 from src.subscriptions.service import (
+    apply_plan_change,
     cancel_subscription,
     create_checkout_session,
     create_customer_portal_session,
     get_organization_subscription,
     get_subscription_plans,
     get_subscription_usage,
+    preview_plan_change,
+    verify_checkout_session,
 )
 
 router = APIRouter()
@@ -53,7 +61,6 @@ async def create_subscription_checkout(
     current_user: User = Depends(get_current_active_user),
 ):
     """Create a Stripe checkout session for subscribing to a plan."""
-    # Verify user is admin of organization
     organization = await get_organization(db, organization_id)
     if not organization:
         raise HTTPException(404, 'Organization not found')
@@ -63,13 +70,95 @@ async def create_subscription_checkout(
             403, 'Only organization admins can manage subscriptions'
         )
 
-    # Create checkout session
     return await create_checkout_session(
         db,
         organization,
-        checkout_data.price_id,
-        checkout_data.success_url,
-        checkout_data.cancel_url,
+        price_id=checkout_data.price_id,
+        success_url=checkout_data.success_url,
+        cancel_url=checkout_data.cancel_url,
+        plan=checkout_data.plan,
+        cycle=checkout_data.cycle,
+        return_to=checkout_data.return_to,
+        promotion_code=checkout_data.promotion_code,
+        customer_email=current_user.email,
+    )
+
+
+@router.post(
+    '/organizations/{organization_id}/verify-checkout',
+    response_model=VerifyCheckoutResponse,
+)
+async def verify_organization_checkout(
+    organization_id: int,
+    payload: VerifyCheckoutRequest,
+    db: AsyncSession = Depends(get_async_session),
+    current_user: User = Depends(get_current_active_user),
+):
+    """Verify a completed Stripe Checkout session immediately on return."""
+    organization = await get_organization(db, organization_id)
+    if not organization:
+        raise HTTPException(404, 'Organization not found')
+
+    if not await is_org_admin(db, organization, current_user):
+        raise HTTPException(
+            403, 'Only organization admins can verify checkout sessions'
+        )
+
+    session_id, plan_name = await verify_checkout_session(
+        db, organization_id, payload.session_id
+    )
+    return VerifyCheckoutResponse(
+        success=True, plan=plan_name, session_id=session_id
+    )
+
+
+@router.post(
+    '/organizations/{organization_id}/change-plan/preview',
+    response_model=PlanChangePreviewResponse,
+)
+async def preview_organization_plan_change(
+    organization_id: int,
+    payload: PlanChangeRequest,
+    db: AsyncSession = Depends(get_async_session),
+    current_user: User = Depends(get_current_active_user),
+):
+    """Preview proration charges and effective date before switching plans."""
+    organization = await get_organization(db, organization_id)
+    if not organization:
+        raise HTTPException(404, 'Organization not found')
+
+    if not await is_org_admin(db, organization, current_user):
+        raise HTTPException(
+            403, 'Only organization admins can change subscription plans'
+        )
+
+    return await preview_plan_change(
+        db, organization_id, payload.plan, payload.cycle
+    )
+
+
+@router.post(
+    '/organizations/{organization_id}/change-plan',
+    response_model=PlanChangeResponse,
+)
+async def change_organization_plan(
+    organization_id: int,
+    payload: PlanChangeRequest,
+    db: AsyncSession = Depends(get_async_session),
+    current_user: User = Depends(get_current_active_user),
+):
+    """Apply an in-place upgrade immediately or schedule a downgrade."""
+    organization = await get_organization(db, organization_id)
+    if not organization:
+        raise HTTPException(404, 'Organization not found')
+
+    if not await is_org_admin(db, organization, current_user):
+        raise HTTPException(
+            403, 'Only organization admins can change subscription plans'
+        )
+
+    return await apply_plan_change(
+        db, organization_id, payload.plan, payload.cycle
     )
 
 
@@ -83,7 +172,6 @@ async def get_organization_subscription_details(
     current_user: User = Depends(get_current_active_user),
 ):
     """Get organization's current subscription details."""
-    # Verify user is member of organization
     organization = await get_organization(db, organization_id)
     if not organization:
         raise HTTPException(404, 'Organization not found')
@@ -106,7 +194,6 @@ async def get_customer_portal(
     current_user: User = Depends(get_current_active_user),
 ):
     """Get Stripe customer portal URL for managing billing."""
-    # Verify user is admin of organization
     organization = await get_organization(db, organization_id)
     if not organization:
         raise HTTPException(404, 'Organization not found')
@@ -129,7 +216,6 @@ async def cancel_organization_subscription(
     current_user: User = Depends(get_current_active_user),
 ):
     """Cancel organization's subscription (at end of billing period)."""
-    # Verify user is admin of organization
     organization = await get_organization(db, organization_id)
     if not organization:
         raise HTTPException(404, 'Organization not found')
@@ -152,7 +238,6 @@ async def get_organization_usage(
     current_user: User = Depends(get_current_active_user),
 ):
     """Get organization's subscription usage metrics."""
-    # Verify user is member of organization
     organization = await get_organization(db, organization_id)
     if not organization:
         raise HTTPException(404, 'Organization not found')
@@ -170,7 +255,6 @@ async def get_organization_billing_history(
     current_user: User = Depends(get_current_active_user),
 ):
     """Get organization's billing history."""
-    # Verify user is admin of organization
     organization = await get_organization(db, organization_id)
     if not organization:
         raise HTTPException(404, 'Organization not found')
@@ -180,12 +264,10 @@ async def get_organization_billing_history(
             403, 'Only organization admins can view billing history'
         )
 
-    # Get subscription
     subscription = await get_organization_subscription(db, organization_id)
     if not subscription:
         raise HTTPException(404, 'No subscription found')
 
-    # Return paginated billing history
     return await paginate(
         db,
         select(BillingHistory)

@@ -23,6 +23,7 @@ from src.auth.routes import router as auth_router
 from src.auth.user_routes import router as user_router
 from src.chat.router import router as chat_router
 from src.common.config import settings
+from src.common.csrf import CSRFOriginMiddleware
 from src.common.database import Base
 from src.common.health import router as health_router
 from src.common.middleware import add_i18n_middleware, add_logging_middleware
@@ -128,6 +129,7 @@ app.add_middleware(
     allow_methods=['*'],
     allow_headers=['*'],
 )
+app.add_middleware(CSRFOriginMiddleware)
 add_performance_monitoring(app)  # Add for accurate timing
 add_i18n_middleware(app)
 add_logging_middleware(app)

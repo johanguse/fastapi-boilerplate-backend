@@ -4,6 +4,7 @@ from src.auth.better_auth import router as better_auth_router
 from src.auth.onboarding_routes import router as onboarding_router
 from src.auth.otp_routes import router as otp_router
 from src.auth.schemas import UserCreate, UserRead
+from src.auth.turnstile import router as turnstile_router
 from src.auth.users import auth_backend, fastapi_users  # type: ignore
 
 router = APIRouter()
@@ -19,6 +20,9 @@ router.include_router(onboarding_router, prefix='/auth', tags=['onboarding'])
 
 # OTP routes
 router.include_router(otp_router, tags=['otp'])
+
+# Turnstile public config
+router.include_router(turnstile_router)
 
 # Auth routes (login, register, reset password, verify)
 # Set requires_verification=False to allow unverified users to login

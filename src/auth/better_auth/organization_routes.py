@@ -29,20 +29,19 @@ async def list_organizations(
     """List user's organizations."""
     user = await get_user_from_request(request, session)
     result = await session.execute(
-        select(Organization)
+        select(Organization, OrganizationMember.role)
         .join(OrganizationMember)
         .where(OrganizationMember.user_id == user.id)  # type: ignore[arg-type]
     )
-    organizations: List[Organization] = result.scalars().all()
     orgs = []
-    for org in organizations:
+    for org, role in result.all():
         orgs.append({
             'id': str(org.id),
             'name': org.name,
             'slug': org.slug
             or (org.name or '').lower().replace(' ', '-')[:48],
             'logo': org.logo_url,
-            'metadata': None,
+            'metadata': {'role': role},
             'createdAt': org.created_at.isoformat()
             if getattr(org, 'created_at', None)
             else None,
@@ -93,7 +92,7 @@ async def create_organization(
         'slug': db_org.slug
         or (db_org.name or '').lower().replace(' ', '-')[:48],
         'logo': db_org.logo_url,
-        'metadata': None,
+        'metadata': {'role': 'owner'},
         'createdAt': db_org.created_at.isoformat()
         if getattr(db_org, 'created_at', None)
         else None,

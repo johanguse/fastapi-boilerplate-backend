@@ -132,6 +132,20 @@ class CustomerSubscription(Base):
         DateTime(timezone=True), nullable=True
     )
 
+    # Scheduled plan change (e.g. downgrade taking effect at period end)
+    scheduled_plan_name: Mapped[Optional[str]] = mapped_column(
+        String(50), nullable=True
+    )
+    scheduled_billing_cycle: Mapped[Optional[str]] = mapped_column(
+        String(20), nullable=True
+    )
+    scheduled_change_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_stripe_event_created_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
     # Usage tracking
     current_users_count: Mapped[int] = mapped_column(Integer, default=0)
     current_projects_count: Mapped[int] = mapped_column(Integer, default=0)
@@ -158,6 +172,11 @@ class CustomerSubscription(Base):
     billing_history: Mapped[list['BillingHistory']] = relationship(
         back_populates='subscription', cascade='all, delete-orphan'
     )
+
+    @property
+    def stripe_managed(self) -> bool:
+        """True when backed by a real Stripe customer + subscription."""
+        return bool(self.stripe_customer_id and self.stripe_subscription_id)
 
     def __repr__(self) -> str:
         return f'<CustomerSubscription org={self.organization_id} status={self.status}>'
@@ -216,3 +235,37 @@ class BillingHistory(Base):
 
     def __repr__(self) -> str:
         return f'<BillingHistory invoice={self.stripe_invoice_id} status={self.status}>'
+
+
+class StripeWebhookEvent(Base):
+    """Persistent ledger for Stripe webhook deduplication and retry tracking."""
+
+    __tablename__ = 'stripe_webhook_events'
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    event_id: Mapped[str] = mapped_column(
+        String(120), unique=True, index=True, nullable=False
+    )
+    event_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), default='received', index=True, nullable=False
+    )  # received, processing, processed, failed
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    stripe_created_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    processed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+    def __repr__(self) -> str:
+        return f'<StripeWebhookEvent {self.event_id} ({self.status})>'

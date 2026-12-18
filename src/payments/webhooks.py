@@ -24,7 +24,7 @@ async def stripe_webhook(
         )
     except ValueError:
         raise HTTPException(400, 'Invalid payload')
-    except stripe.error.SignatureVerificationError:
+    except stripe.SignatureVerificationError:
         raise HTTPException(400, 'Invalid signature')
 
     # Handle subscription changes
